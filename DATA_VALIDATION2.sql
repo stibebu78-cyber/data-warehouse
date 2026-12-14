@@ -193,3 +193,106 @@ SELECT
 FROM dbo.Stg_Healthcare
 GROUP BY Medical_Condition
 ORDER BY Frequency DESC; 
+
+--Step 2: Check missing and blank values
+SELECT
+    COUNT(*) AS Total_Records,
+
+    SUM(CASE
+        WHEN Medical_Condition IS NULL
+        THEN 1 ELSE 0
+    END) AS Null_Conditions,
+
+    SUM(CASE
+        WHEN LTRIM(RTRIM(Medical_Condition)) = ''
+        THEN 1 ELSE 0
+    END) AS Blank_Conditions
+
+FROM dbo.Stg_Healthcare;
+
+--Step 3: Check formatting consistency
+SELECT
+    Medical_Condition AS Original_Condition,
+
+    UPPER(LTRIM(RTRIM(Medical_Condition)))
+        AS Standardized_Condition,
+
+    COUNT(*) AS Frequency
+
+FROM dbo.Stg_Healthcare
+GROUP BY
+    Medical_Condition,
+    UPPER(LTRIM(RTRIM(Medical_Condition)))
+ORDER BY Standardized_Condition;
+
+--2. Investigate the discrepancy
+SELECT
+    Medical_Condition,
+    LEN(Medical_Condition) AS Character_Length,
+    DATALENGTH(Medical_Condition) AS Storage_Length,
+    COUNT(*) AS Frequency
+FROM dbo.Stg_Healthcare
+WHERE UPPER(LTRIM(RTRIM(Medical_Condition)))
+      = 'ARTHRITIS'
+GROUP BY
+    Medical_Condition,
+    LEN(Medical_Condition),
+    DATALENGTH(Medical_Condition);
+
+--Step 4: Identify unexpected categories
+SELECT
+    Medical_Condition,
+    COUNT(*) AS Invalid_Category_Count
+FROM dbo.Stg_Healthcare
+WHERE UPPER(LTRIM(RTRIM(Medical_Condition)))
+      NOT IN (
+          'ASTHMA',
+          'CANCER',
+          'DIABETES',
+          'HYPERTENSION',
+          'OBESITY',
+          'ARTHRITIS'
+      )
+GROUP BY Medical_Condition;
+
+
+-- Hospital
+--Step 1: Identify distinct hospitals and their frequencies.
+
+SELECT
+    Hospital,
+    COUNT(*) AS Frequency
+FROM dbo.Stg_Healthcare
+GROUP BY Hospital
+ORDER BY Frequency DESC;
+
+--Step 2: Check missing and blank values.
+SELECT
+    COUNT(*) AS Total_Records,
+
+    SUM(CASE
+        WHEN Hospital IS NULL THEN 1
+        ELSE 0
+    END) AS Null_Hospital,
+
+    SUM(CASE
+        WHEN LTRIM(RTRIM(Hospital)) = ''
+        THEN 1 ELSE 0
+    END) AS Blank_Hospital
+
+FROM dbo.Stg_Healthcare;
+
+--Step 3: Check formatting consistency.
+SELECT
+    Hospital AS Original_Hospital,
+
+    UPPER(LTRIM(RTRIM(Hospital)))
+        AS Standardized_Hospital,
+
+    COUNT(*) AS Frequency
+
+FROM dbo.Stg_Healthcare
+GROUP BY
+    Hospital,
+    UPPER(LTRIM(RTRIM(Hospital)))
+ORDER BY Standardized_Hospital;
